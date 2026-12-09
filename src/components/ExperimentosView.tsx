@@ -6,6 +6,7 @@ import React from 'react';
 import { EXPERIMENTS_DATA, SITE_TEXTS, joinMeta } from '../data/portfolioData';
 import { Link } from '../lib/router';
 import { paths } from '../lib/routes';
+import { SubstackSection } from './SubstackSection';
 
 interface ExperimentosViewProps {
   onProposeCollab: () => void;
@@ -91,6 +92,9 @@ export const ExperimentosView: React.FC<ExperimentosViewProps> = ({ onProposeCol
           })}
         </div>
       </section>
+
+      {/* Cuaderno / Substack */}
+      <SubstackSection variant="experiments" />
 
       {/* Bottom Collaboration Callout */}
       <div className="mt-12 mb-8 p-6 bg-[#F0EDED] border border-[#E5E5E5] flex flex-col md:flex-row md:items-center justify-between gap-6">

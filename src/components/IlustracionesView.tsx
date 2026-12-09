@@ -7,6 +7,7 @@ import { ARTWORKS_DATA, SITE_TEXTS, joinMeta } from '../data/portfolioData';
 import { Link } from '../lib/router';
 import { paths } from '../lib/routes';
 import { ContactSection } from './ContactSection';
+import { SubstackSection } from './SubstackSection';
 
 interface IlustracionesViewProps {
   onSuccessMessage?: (msg: string) => void;
@@ -120,6 +121,9 @@ export const IlustracionesView: React.FC<IlustracionesViewProps> = ({ onSuccessM
           })}
         </div>
       </section>
+
+      {/* Cuaderno / Substack */}
+      <SubstackSection variant="home" />
 
       {/* Contacto */}
       <ContactSection onSuccessMessage={onSuccessMessage} />

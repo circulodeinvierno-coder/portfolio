@@ -10,6 +10,7 @@ import {
   SITE_TITLE,
   SITE_URL,
 } from './src/data/site';
+import {fetchSubstackFeed} from './src/lib/substack-rss.ts';
 
 const SITE_BASE = SITE_URL.replace(/\/$/, '');
 
@@ -37,9 +38,38 @@ function circuloSeo(): Plugin {
   };
 }
 
+/**
+ * Sirve GET /api/substack en desarrollo local (npm run dev)
+ * usando el mismo parser RSS que la función serverless de Vercel.
+ */
+function substackDevApi(): Plugin {
+  return {
+    name: 'circulo-invierno-substack-dev',
+    configureServer(server) {
+      server.middlewares.use('/api/substack', async (req, res, next) => {
+        if (req.method && req.method !== 'GET') {
+          next();
+          return;
+        }
+        try {
+          const payload = await fetchSubstackFeed(4);
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify(payload));
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Error al consultar Substack';
+          res.statusCode = 502;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify({ error: message }));
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig(({ isSsrBuild }) => {
   return {
-    plugins: [react(), tailwindcss(), circuloSeo()],
+    plugins: [react(), tailwindcss(), circuloSeo(), substackDevApi()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname),
