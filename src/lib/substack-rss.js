@@ -2,31 +2,16 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * Utilidades puras para consultar y parsear el feed RSS de Substack.
- * Sin dependencias externas para poder ejecutarse tanto en Vercel (/api/substack)
- * como en el servidor local de Vite y en el navegador.
+ * Utilidades para consultar y parsear el feed RSS de Substack.
+ * Escrito en JavaScript ESM para que lo puedan importar sin compilación
+ * tanto la función serverless de Vercel (/api/substack) como el servidor
+ * de desarrollo de Vite. Los tipos están en substack-rss.d.ts.
  */
 
 export const SUBSTACK_URL = 'https://invierno.substack.com';
 export const SUBSTACK_FEED_URL = 'https://invierno.substack.com/feed';
 export const SUBSTACK_NAME = 'Invierno’s Newsletter';
 export const SUBSTACK_DESCRIPTION = 'Una suerte de experimento de campo en la vida real.';
-
-export interface SubstackPost {
-  title: string;
-  url: string;
-  excerpt: string;
-  publishedAt: string;
-  dateLabel: string;
-  imageUrl?: string;
-}
-
-export interface SubstackFeedPayload {
-  title: string;
-  description: string;
-  url: string;
-  posts: SubstackPost[];
-}
 
 const SPANISH_MONTHS = [
   'ene',
@@ -43,7 +28,7 @@ const SPANISH_MONTHS = [
   'dic',
 ];
 
-const NAMED_ENTITIES: Record<string, string> = {
+const NAMED_ENTITIES = {
   amp: '&',
   lt: '<',
   gt: '>',
@@ -77,7 +62,7 @@ const NAMED_ENTITIES: Record<string, string> = {
   iquest: '¿',
 };
 
-export function decodeHtmlEntities(input: string): string {
+export function decodeHtmlEntities(input) {
   return input
     .replace(/&#(\d+);/g, (_, dec) => {
       const code = Number(dec);
@@ -90,35 +75,35 @@ export function decodeHtmlEntities(input: string): string {
     .replace(/&([a-zA-Z]+);/g, (full, name) => NAMED_ENTITIES[name] ?? full);
 }
 
-function stripCdata(value: string): string {
+function stripCdata(value) {
   return value.replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/i, '$1').trim();
 }
 
-function cleanText(raw: string): string {
+function cleanText(raw) {
   const withoutCdata = stripCdata(raw);
   const withoutTags = withoutCdata.replace(/<[^>]+>/g, ' ');
   return decodeHtmlEntities(withoutTags).replace(/\s+/g, ' ').trim();
 }
 
-function extractTag(block: string, tagName: string): string {
+function extractTag(block, tagName) {
   const escaped = tagName.replace(':', '\\:');
   const match = new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}>`, 'i').exec(block);
   return match ? match[1] : '';
 }
 
-function extractAttr(tag: string, attrName: string): string | undefined {
+function extractAttr(tag, attrName) {
   const match = new RegExp(`${attrName}=["']([^"']+)["']`, 'i').exec(tag);
   return match ? decodeHtmlEntities(match[1]).trim() : undefined;
 }
 
-function sanitizeHttpUrl(url?: string): string | undefined {
+function sanitizeHttpUrl(url) {
   if (!url) return undefined;
   const trimmed = url.trim();
   return /^https?:\/\//i.test(trimmed) ? trimmed : undefined;
 }
 
 /** Formato determinista en UTC para evitar diferencias entre SSR y navegador. */
-export function formatSubstackDate(pubDate: string): string {
+export function formatSubstackDate(pubDate) {
   const date = new Date(pubDate);
   if (Number.isNaN(date.getTime())) return '';
   const day = String(date.getUTCDate()).padStart(2, '0');
@@ -127,7 +112,7 @@ export function formatSubstackDate(pubDate: string): string {
   return `${day} ${month} ${year}`;
 }
 
-function extractExcerpt(itemBlock: string): string {
+function extractExcerpt(itemBlock) {
   const rawDescription = cleanText(extractTag(itemBlock, 'description'));
   if (rawDescription.length > 0) {
     return rawDescription;
@@ -144,7 +129,7 @@ function extractExcerpt(itemBlock: string): string {
   return `${plain.slice(0, 177).trimEnd()}…`;
 }
 
-function extractImageUrl(itemBlock: string): string | undefined {
+function extractImageUrl(itemBlock) {
   const enclosureMatch = /<enclosure\b[^>]*>/i.exec(itemBlock);
   if (enclosureMatch) {
     const url = sanitizeHttpUrl(extractAttr(enclosureMatch[0], 'url'));
@@ -160,20 +145,20 @@ function extractImageUrl(itemBlock: string): string | undefined {
   return undefined;
 }
 
-function isPlaceholderPost(title: string, url: string): boolean {
+function isPlaceholderPost(title, url) {
   const normalizedTitle = title.trim().toLowerCase();
   const normalizedUrl = url.trim().toLowerCase();
   return normalizedTitle === 'coming soon' || normalizedUrl.endsWith('/p/coming-soon');
 }
 
-export function parseSubstackRss(xml: string, limit = 4): SubstackFeedPayload {
+export function parseSubstackRss(xml, limit = 4) {
   const channelHeader = xml.split(/<item\b/i)[0] ?? xml;
   const channelTitle = cleanText(extractTag(channelHeader, 'title')) || SUBSTACK_NAME;
   const channelDescription =
     cleanText(extractTag(channelHeader, 'description')) || SUBSTACK_DESCRIPTION;
 
   const itemMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) ?? [];
-  const posts: SubstackPost[] = [];
+  const posts = [];
 
   for (const itemBlock of itemMatches) {
     const title = cleanText(extractTag(itemBlock, 'title'));
@@ -204,7 +189,7 @@ export function parseSubstackRss(xml: string, limit = 4): SubstackFeedPayload {
   };
 }
 
-export async function fetchSubstackFeed(limit = 4): Promise<SubstackFeedPayload> {
+export async function fetchSubstackFeed(limit = 4) {
   const response = await fetch(SUBSTACK_FEED_URL, {
     headers: {
       Accept: 'application/rss+xml, application/xml, text/xml',

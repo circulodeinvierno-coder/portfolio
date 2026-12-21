@@ -6,7 +6,7 @@
  * Lee el RSS oficial de invierno.substack.com, filtra entradas vacías
  * y devuelve JSON cacheado en CDN (30 min) para el portafolio.
  */
-import { fetchSubstackFeed } from '../src/lib/substack-rss';
+import { fetchSubstackFeed } from '../src/lib/substack-rss.js';
 
 interface ApiRequest {
   method?: string;

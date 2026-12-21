@@ -10,7 +10,7 @@ import {
   SITE_TITLE,
   SITE_URL,
 } from './src/data/site';
-import {fetchSubstackFeed} from './src/lib/substack-rss.ts';
+import {fetchSubstackFeed} from './src/lib/substack-rss.js';
 
 const SITE_BASE = SITE_URL.replace(/\/$/, '');
 
